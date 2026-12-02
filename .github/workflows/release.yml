@@ -185,4 +185,4 @@ jobs:
         if: steps.determine.outputs.npm_needs_publish == 'true'
         run: |
           npm --version
-          npm publish --access public --provenance
+          npm publish --access public --provenance --loglevel verbose
