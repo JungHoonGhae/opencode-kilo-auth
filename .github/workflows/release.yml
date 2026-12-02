@@ -22,9 +22,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          registry-url: https://registry.npmjs.org
-          always-auth: true
+          node-version: 24
 
       - name: Determine release state
         id: determine
@@ -46,7 +44,9 @@ jobs:
             echo "Version $CURRENT_VERSION already exists on npm, skipping publish"
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "tag_exists=true" >> "$GITHUB_OUTPUT"
+            echo "npm_needs_publish=false" >> "$GITHUB_OUTPUT"
           else
+            echo "npm_needs_publish=true" >> "$GITHUB_OUTPUT"
             if git rev-parse HEAD^ >/dev/null 2>&1; then
               PREVIOUS_VERSION=$(node -e "const { execSync } = require('node:child_process'); try { const data = execSync('git show HEAD^:package.json', { stdio: ['ignore', 'pipe', 'ignore'] }); const json = JSON.parse(data.toString()); if (json && typeof json.version === 'string') { process.stdout.write(json.version); } } catch (error) {}")
               PREVIOUS_VERSION=${PREVIOUS_VERSION//$'\n'/}
@@ -60,7 +60,7 @@ jobs:
               echo "changed=true" >> "$GITHUB_OUTPUT"
             fi
             git fetch --tags --force
-            if git tag -l "v$CURRENT_VERSION" | grep -q "v$CURRENT_VERSION"; then
+            if git tag -l "v$CURRENT_VERSION" | grep -q "^v$CURRENT_VERSION$"; then
               echo "tag_exists=true" >> "$GITHUB_OUTPUT"
             else
               echo "tag_exists=false" >> "$GITHUB_OUTPUT"
@@ -68,7 +68,7 @@ jobs:
           fi
 
       - name: Install dependencies
-        if: steps.determine.outputs.changed == 'true' && steps.determine.outputs.tag_exists == 'false'
+        if: steps.determine.outputs.npm_needs_publish == 'true'
         run: npm install
 
       - name: Update README and Tag
@@ -98,14 +98,14 @@ jobs:
           git push origin "v$CURRENT_VERSION"
 
       - name: Build and test
-        if: steps.determine.outputs.changed == 'true' && steps.determine.outputs.tag_exists == 'false'
+        if: steps.determine.outputs.npm_needs_publish == 'true'
         run: |
           npm run typecheck
           npm test
           npm run build
 
       - name: Verify build artifacts
-        if: steps.determine.outputs.changed == 'true' && steps.determine.outputs.tag_exists == 'false'
+        if: steps.determine.outputs.npm_needs_publish == 'true'
         run: |
           set -euo pipefail
           [ -f dist/index.js ] || { echo "dist/index.js missing" >&2; exit 1; }
@@ -182,5 +182,7 @@ jobs:
           generate_release_notes: false
 
       - name: Publish to npm (OIDC trusted publishing)
-        if: steps.determine.outputs.changed == 'true' && steps.determine.outputs.tag_exists == 'false'
-        run: npm publish --access public --provenance
+        if: steps.determine.outputs.npm_needs_publish == 'true'
+        run: |
+          npm --version
+          npm publish --access public --provenance
