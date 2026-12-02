@@ -10,15 +10,17 @@
 | :-----| :----- |
 | [<img alt="X link" src="https://img.shields.io/badge/Follow-%40lucas_ghae-000000?style=flat-square&logo=x&labelColor=black" width="156px" />](https://x.com/lucas_ghae) | Follow [@lucas_ghae](https://x.com/lucas_ghae) on X for updates. |
 
-Use Kilo Gateway with your existing OpenCode installation — no separate fork needed.
+Use Kilo Gateway with your existing OpenCode 2 installation — no separate fork needed.
 
 > **Disclaimer**: This is an independent community plugin. It is not affiliated with, endorsed by, or sponsored by Kilo.ai or OpenCode. Kilo™ and OpenCode™ are trademarks of their respective owners.
 
+> **OpenCode Version Compatibility (Breaking Change in v2.0.0)**: `opencode-kilo-auth` v2 targets **OpenCode 2** (`>= 2.0.24`, `@opencode/plugin@^2.0.24`). If you are still on OpenCode 1.x, install `opencode-kilo-auth@^1.1.4` instead.
+
 ## Why this plugin?
 
-Kilo Gateway gives access to 342+ AI models, including 29 free tier options. The catch: to use it from the terminal, you had to install a separate Kilo CLI fork and maintain a parallel setup.
+Kilo Gateway gives access to 440+ AI models, including free tier options such as `kilo-auto/free` and `:free` variants. To use it from the terminal previously, you had to install a separate Kilo CLI fork or manually copy model definitions into your config.
 
-This plugin adds Kilo Gateway as a provider directly to your existing OpenCode installation. One config line. No forks.
+This plugin adds Kilo Gateway directly to your OpenCode 2 installation with device authorization, API key login, and **automatic live model catalog registration** straight from the Kilo API.
 
 ## Support
 
@@ -30,34 +32,82 @@ If this plugin helps you, consider supporting its maintenance:
 
 ## Features
 
-- 🆓 **Free models** — 29 free tier models available
-- 🔌 **Easy install** — One config line, no CLI fork
-- 📦 **342+ models** — Full Kilo Gateway access
-- ⚡ **Drop-in** — Works with your existing OpenCode setup
+- 🔄 **Live model catalog** — Automatically fetches and registers 440+ live Kilo Gateway models into OpenCode (`/models` stays fresh without manual config)
+- 🆓 **Free models out of the box** — Use free tier models like `kilo-auto/free` immediately with zero authentication required
+- 🔐 **Device Authorization & API Key** — Sign in with `/connect` (Device Authorization OAuth or API key) or set `KILO_API_KEY`
+- 🏢 **Organization support** — Automatically routes organization credentials or configured `organizationId`
+- ⚡ **Drop-in OpenCode 2 plugin** — Built on `@opencode/plugin` (`Plugin.define`) with graceful offline fallback
 
 ## Requirements
 
 | Requirement | Version |
 |-------------|---------|
-| OpenCode | Any recent version |
-| Node.js | >= 16 |
+| OpenCode | `>= 2.0.24` (OpenCode 1.x users: use `opencode-kilo-auth@^1.1.4`) |
+| Node.js | `>= 20` |
 
 ## Installation
 
-Add to your `~/.config/opencode/opencode.json`:
+Install with the OpenCode 2 CLI:
 
-```json
+```bash
+opencode plugin add opencode-kilo-auth@latest
+```
+
+Or add it to your `~/.config/opencode/opencode.jsonc` (or `opencode.json`):
+
+```jsonc
 {
-  "plugin": ["opencode-kilo-auth@latest"]
+  "plugins": ["opencode-kilo-auth@latest"]
 }
 ```
 
-OpenCode will automatically install the plugin from npm on next startup.
+### Optional Plugin Settings
+
+You can also use the OpenCode 2 object form to customize options:
+
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "opencode-kilo-auth@latest",
+      "options": {
+        // Override Kilo API base URL (default: https://api.kilo.ai/api/openrouter)
+        "baseURL": "https://api.kilo.ai/api/openrouter",
+        // Optional Kilo organization ID
+        "organizationId": "org_...",
+        // Live model refresh interval in ms (default: 900000 = 15 min, 0 disables polling)
+        "refreshIntervalMs": 900000
+      }
+    }
+  ]
+}
+```
+
+## Authentication & Usage
+
+1. **Free models (no login required)**: Run `/models` in OpenCode and choose any Kilo Gateway free model (e.g. `kilo/kilo-auto/free`).
+2. **Full catalog (Device Authorization or API Key)**:
+   ```text
+   /connect
+   # Select "Kilo Gateway"
+   # Choose "Kilo Gateway (Device Authorization)" or "Kilo Gateway (API Key)"
+   /models
+   ```
+   Or via CLI:
+   ```bash
+   opencode auth login kilo
+   ```
+   Or via environment variable:
+   ```bash
+   export KILO_API_KEY="your-kilo-api-key"
+   ```
 
 ## Documentation
 
 | Resource | Link |
 |----------|------|
+| AI Install Guide | [AI_INSTALL_GUIDE.md](https://github.com/JungHoonGhae/opencode-kilo-auth/blob/main/AI_INSTALL_GUIDE.md) |
+| Changelog | [CHANGELOG.md](https://github.com/JungHoonGhae/opencode-kilo-auth/blob/main/CHANGELOG.md) |
 | npm Package | [npmjs.com/package/opencode-kilo-auth](https://www.npmjs.com/package/opencode-kilo-auth) |
 | GitHub | [github.com/JungHoonGhae/opencode-kilo-auth](https://github.com/JungHoonGhae/opencode-kilo-auth) |
 | Kilo Gateway | [kilo.ai](https://kilo.ai) |

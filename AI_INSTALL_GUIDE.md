@@ -1,132 +1,78 @@
 # AI Installation Guide for opencode-kilo-auth
 
-This guide helps AI assistants quickly configure Kilo Gateway models in a user's OpenCode configuration.
+This guide helps AI assistants quickly install and configure the Kilo Gateway plugin for **OpenCode 2** (`>= 2.0.24`).
 
-## Quick Setup Prompts
+> **Automatic Model Registration in v2.0.0+**: Starting with `opencode-kilo-auth` v2.0.0, the plugin **automatically fetches and registers the live Kilo Gateway model catalog** (440+ models, including all current free models) directly into OpenCode 2. You no longer need to manually copy models from `models.json` into `opencode.json`.
+
+## Quick Setup Prompts (OpenCode 2)
 
 Copy and paste one of these prompts to your AI assistant:
 
-### Option 1: Free Models Only (Recommended for beginners)
+### Option 1: Standard OpenCode 2 Setup (Recommended)
 
 ```
-Install opencode-kilo-auth plugin and add all 29 free tier models from Kilo Gateway to my opencode.json. The models.json file is at: https://raw.githubusercontent.com/JungHoonGhae/opencode-kilo-auth/main/models.json
-
-Filter for models ending with ":free" and add them to ~/.config/opencode/opencode.json under provider.kilo.models
+Install the opencode-kilo-auth@latest plugin in my OpenCode 2 configuration (~/.config/opencode/opencode.jsonc or opencode.json) under the "plugins" array (or run `opencode plugin add opencode-kilo-auth@latest`). Do not manually copy models into providers.kilo.models — v2 automatically registers the live Kilo Gateway catalog.
 ```
 
-### Option 2: Recommended Models Only
+### Option 2: Setup with Custom Options (Organization / Custom Base URL)
 
 ```
-Install opencode-kilo-auth plugin and add these recommended models to my opencode.json:
-
-1. kilo/auto - Auto-routing to best model
-2. stepfun/step-3.5-flash:free - StepFun 196B MoE, 256K context
-3. z-ai/glm-5:free - GLM 5, 202K context, reasoning
-4. minimax/minimax-m2.5:free - MiniMax M2.5, 204K context
-
-Get model details from: https://raw.githubusercontent.com/JungHoonGhae/opencode-kilo-auth/main/models.json
-Add to ~/.config/opencode/opencode.json
+Add opencode-kilo-auth@latest to my OpenCode 2 config (~/.config/opencode/opencode.jsonc) using the object plugin form with my Kilo organizationId: [YOUR_ORG_ID].
 ```
 
-### Option 3: Full Setup (All 342 Models)
+## Configuration Template (OpenCode 2)
 
-```
-Install opencode-kilo-auth plugin and add ALL available models from Kilo Gateway to my opencode.json.
+Update `~/.config/opencode/opencode.jsonc` (or `~/.config/opencode/opencode.json`):
 
-The models.json file is at: https://raw.githubusercontent.com/JungHoonGhae/opencode-kilo-auth/main/models.json
-
-Add all models to ~/.config/opencode/opencode.json under provider.kilo.models
-```
-
-### Option 4: Custom Selection
-
-```
-Install opencode-kilo-auth plugin and add these specific Kilo Gateway models to my opencode.json:
-
-[List your desired model IDs here, e.g., kilo/auto, z-ai/glm-5:free]
-
-Get model details from: https://raw.githubusercontent.com/JungHoonGhae/opencode-kilo-auth/main/models.json
-```
-
-## Configuration Template
-
-The AI should update `~/.config/opencode/opencode.json`:
-
-```json
+```jsonc
 {
-  "plugin": ["opencode-kilo-auth@latest"],
-  "provider": {
-    "kilo": {
-      "name": "Kilo Gateway",
-      "models": {
-        // Models go here - copy from models.json
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["opencode-kilo-auth@latest"]
+}
+```
+
+With optional plugin settings:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "opencode-kilo-auth@latest",
+      "options": {
+        "organizationId": "org_...",
+        "refreshIntervalMs": 900000
       }
     }
-  }
+  ]
 }
 ```
-
-## Model Schema
-
-Each model in models.json follows this schema (already compatible with opencode.json):
-
-```json
-{
-  "id": "provider/model-name",
-  "name": "Display Name",
-  "release_date": "2026-02-16",
-  "attachment": false,
-  "reasoning": true,
-  "temperature": true,
-  "tool_call": true,
-  "limit": {
-    "context": 128000,
-    "output": 4096
-  }
-}
-```
-
-## Free Models List (29 models)
-
-For quick reference, these are the free tier models:
-
-- `kilo/auto`
-- `z-ai/glm-5:free`
-- `z-ai/glm-4.5-air:free`
-- `minimax/minimax-m2.5:free`
-- `stepfun/step-3.5-flash:free`
-- `arcee-ai/trinity-large-preview:free`
-- `arcee-ai/trinity-mini:free`
-- `upstage/solar-pro-3:free`
-- `liquid/lfm-2.5-1.2b-thinking:free`
-- `liquid/lfm-2.5-1.2b-instruct:free`
-- `nvidia/nemotron-3-nano-30b-a3b:free`
-- `nvidia/nemotron-nano-12b-v2-vl:free`
-- `nvidia/nemotron-nano-9b-v2:free`
-- `qwen/qwen3-next-80b-a3b-instruct:free`
-- `qwen/qwen3-coder:free`
-- `qwen/qwen3-4b:free`
-- `openai/gpt-oss-120b:free`
-- `openai/gpt-oss-20b:free`
-- `cognitivecomputations/dolphin-mistral-24b-venice-edition:free`
-- `google/gemma-3n-e2b-it:free`
-- `google/gemma-3n-e4b-it:free`
-- `google/gemma-3-4b-it:free`
-- `google/gemma-3-12b-it:free`
-- `google/gemma-3-27b-it:free`
-- `deepseek/deepseek-r1-0528:free`
-- `mistralai/mistral-small-3.1-24b-instruct:free`
-- `meta-llama/llama-3.3-70b-instruct:free`
-- `meta-llama/llama-3.2-3b-instruct:free`
-- `nousresearch/hermes-3-llama-3.1-405b:free`
-- `corethink:free`
 
 ## Post-Installation
 
-After configuration, authenticate with Kilo Gateway:
+1. Start OpenCode 2 and select a model with `/models` (free models like `kilo/kilo-auto/free` work immediately without authentication).
+2. To unlock all paid models with your Kilo account, run `/connect` in OpenCode (or `opencode auth login kilo` in the CLI):
+   - Select **Kilo Gateway**
+   - Choose **Kilo Gateway (Device Authorization)** or **Kilo Gateway (API Key)**
+   - Alternatively, export `KILO_API_KEY` in your shell environment.
 
-```bash
-opencode auth login
-# Select "Other" → type "kilo"
-# Choose authentication method
+## Current Catalog Highlights
+
+Because Kilo Gateway rotates free and frontier models frequently, the plugin fetches the live catalog from `https://api.kilo.ai/api/openrouter/models` automatically. A daily snapshot is also tracked in [`models.json`](https://raw.githubusercontent.com/JungHoonGhae/opencode-kilo-auth/main/models.json).
+
+Examples of popular auto-routing & free models on Kilo Gateway:
+
+- `kilo-auto/free` — Auto-routing across available free models (no credits required)
+- `kilo-auto/balanced` — Auto-routing balancing price and capability
+- `kilo-auto/efficient` — Auto-routing to the lowest-cost capable model
+- Free `:free` tier models (rotated regularly; check `/models` or `models.json` for the live list)
+
+## Legacy OpenCode 1.x Setup
+
+If you are still running **OpenCode 1.x**, pin the v1 plugin line (`opencode-kilo-auth@^1.1.4`) using the legacy `"plugin"` array key and optionally import models from `models.json`:
+
+```json
+{
+  "plugin": ["opencode-kilo-auth@^1.1.4"]
+}
 ```

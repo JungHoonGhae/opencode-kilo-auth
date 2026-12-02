@@ -1,6 +1,13 @@
+import { Model, Provider } from "@opencode/plugin"
 import { z } from "zod"
-import { getKiloUrlFromToken } from "./provider.js"
-import { KILO_API_BASE, KILO_OPENROUTER_BASE, MODELS_FETCH_TIMEOUT_MS } from "./constants.js"
+import {
+  CONTENT_TYPE,
+  KILO_PROVIDER_ID,
+  MODELS_FETCH_TIMEOUT_MS,
+  USER_AGENT,
+} from "./constants.js"
+import { resolveKiloBaseURL } from "./provider.js"
+import type { FetchKiloModelsOptions } from "./types.js"
 
 const openRouterArchitectureSchema = z.object({
   input_modalities: z.array(z.string()).nullish(),
@@ -18,12 +25,18 @@ const openRouterPricingSchema = z.object({
 const openRouterModelSchema = z.object({
   id: z.string(),
   name: z.string(),
+  created: z.number().optional(),
   description: z.string().optional(),
   context_length: z.number(),
   max_completion_tokens: z.number().nullish(),
   pricing: openRouterPricingSchema.optional(),
   architecture: openRouterArchitectureSchema.optional(),
-  top_provider: z.object({ max_completion_tokens: z.number().nullish() }).optional(),
+  top_provider: z
+    .object({
+      context_length: z.number().nullish(),
+      max_completion_tokens: z.number().nullish(),
+    })
+    .optional(),
   supported_parameters: z.array(z.string()).optional(),
 })
 
@@ -31,130 +44,181 @@ const openRouterModelsResponseSchema = z.object({
   data: z.array(openRouterModelSchema),
 })
 
-type OpenRouterModel = z.infer<typeof openRouterModelSchema>
+export type OpenRouterModel = z.infer<typeof openRouterModelSchema>
 
-function parseApiPrice(price: string | null | undefined): number | undefined {
+function parseApiPricePerMillion(price: string | null | undefined): number | undefined {
   if (!price) return undefined
-  const parsed = parseFloat(price)
-  return isNaN(parsed) ? undefined : parsed
+  const parsed = Number.parseFloat(price)
+  if (!Number.isFinite(parsed) || parsed < 0) return undefined
+  return Math.round(parsed * 1_000_000 * 1e6) / 1e6
 }
 
-export async function fetchKiloModels(options?: {
-  kiloToken?: string
-  kiloOrganizationId?: string
-  baseURL?: string
-}): Promise<Record<string, any>> {
-  const token = options?.kiloToken
-  const organizationId = options?.kiloOrganizationId
+function buildModelCost(pricing: OpenRouterModel["pricing"]): Model.Cost[] {
+  const input = parseApiPricePerMillion(pricing?.prompt)
+  const output = parseApiPricePerMillion(pricing?.completion)
+  if (input === undefined || output === undefined) {
+    return []
+  }
 
-  const defaultBaseURL = organizationId ? `${KILO_API_BASE}/api/organizations/${organizationId}` : KILO_OPENROUTER_BASE
-  const baseURL = options?.baseURL ?? defaultBaseURL
-  const finalBaseURL = token ? getKiloUrlFromToken(baseURL, token) : baseURL
+  const cacheRead = parseApiPricePerMillion(pricing?.input_cache_read) ?? 0
+  const cacheWrite = parseApiPricePerMillion(pricing?.input_cache_write) ?? 0
+
+  return [
+    Model.Cost.make({
+      input: Model.Cost.fields.input.make(input),
+      output: Model.Cost.fields.output.make(output),
+      cache: {
+        read: Model.Cost.fields.cache.fields.read.make(cacheRead),
+        write: Model.Cost.fields.cache.fields.write.make(cacheWrite),
+      },
+    }),
+  ]
+}
+
+export function transformToOpenCodeModel(
+  model: OpenRouterModel,
+  providerID: Provider.ID = Provider.ID.make(KILO_PROVIDER_ID),
+): Model.Info {
+  const inputModalities = model.architecture?.input_modalities ?? []
+  const outputModalities = model.architecture?.output_modalities ?? []
+  const supportedParameters = model.supported_parameters ?? []
+
+  const supportsTools = supportedParameters.includes("tools")
+  const supportsTemperature = supportedParameters.includes("temperature")
+
+  const contextLength = Math.max(
+    1,
+    Math.trunc(model.top_provider?.context_length || model.context_length || 128_000),
+  )
+  const maxOutputTokens = Math.max(
+    1,
+    Math.trunc(
+      model.top_provider?.max_completion_tokens ||
+        model.max_completion_tokens ||
+        Math.ceil(contextLength * 0.2),
+    ),
+  )
+
+  const family =
+    model.id === "kilo/auto" || model.id.startsWith("kilo-auto/")
+      ? "kilo-auto"
+      : extractFamily(model.id)
+
+  const modelID = Model.ID.make(model.id)
+  const released =
+    typeof model.created === "number" && Number.isFinite(model.created) && model.created > 0
+      ? Math.trunc(model.created * 1000)
+      : 0
+
+  return {
+    ...Model.Info.default(providerID, modelID),
+    name: model.name,
+    ...(family ? { family: Model.Family.make(family) } : {}),
+    capabilities: {
+      tools: supportsTools,
+      input: mapModalities(inputModalities),
+      output: mapModalities(outputModalities),
+      temperature: supportsTemperature,
+    },
+    time: {
+      released,
+    },
+    cost: buildModelCost(model.pricing),
+    status: "active",
+    enabled: true,
+    limit: {
+      context: contextLength,
+      output: maxOutputTokens,
+    },
+  }
+}
+
+export async function fetchKiloModelCatalog(
+  options?: FetchKiloModelsOptions,
+): Promise<Model.Info[]> {
+  const token = options?.kiloToken
+  const finalBaseURL = resolveKiloBaseURL({
+    baseURL: options?.baseURL,
+    organizationId: options?.kiloOrganizationId,
+    token,
+  })
   const modelsURL = `${finalBaseURL}/models`
+  const fetchFn = options?.fetch ?? fetch
+  const timeoutMs = options?.timeoutMs ?? MODELS_FETCH_TIMEOUT_MS
 
   try {
-    const response = await fetch(modelsURL, {
+    const response = await fetchFn(modelsURL, {
       headers: {
-        "User-Agent": "opencode-kilo-gateway",
-        "Content-Type": "application/json",
+        "User-Agent": USER_AGENT,
+        "Content-Type": CONTENT_TYPE,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      signal: AbortSignal.timeout(MODELS_FETCH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     })
 
     if (!response.ok) {
       throw new Error(`Failed to fetch models: ${response.status} ${response.statusText}`)
     }
 
-    const json = await response.json()
+    const json: unknown = await response.json()
     const result = openRouterModelsResponseSchema.safeParse(json)
 
     if (!result.success) {
       console.error("Kilo models response validation failed:", result.error.format())
-      return {}
+      return []
     }
 
-    const models: Record<string, any> = {}
+    const providerID = Provider.ID.make(KILO_PROVIDER_ID)
+    const models: Model.Info[] = []
+    const seen = new Set<string>()
 
     for (const model of result.data.data) {
       if (model.architecture?.output_modalities?.includes("image")) {
         continue
       }
-
-      const transformedModel = transformToModelDevFormat(model)
-      models[model.id] = transformedModel
+      if (seen.has(model.id)) {
+        continue
+      }
+      seen.add(model.id)
+      models.push(transformToOpenCodeModel(model, providerID))
     }
 
     return models
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error fetching Kilo models:", error)
-    return {}
+    return []
   }
 }
 
-function transformToModelDevFormat(model: OpenRouterModel): any {
-  const inputModalities = model.architecture?.input_modalities || []
-  const outputModalities = model.architecture?.output_modalities || []
-  const supportedParameters = model.supported_parameters || []
-
-  const inputPrice = parseApiPrice(model.pricing?.prompt)
-  const outputPrice = parseApiPrice(model.pricing?.completion)
-  const cacheWritePrice = parseApiPrice(model.pricing?.input_cache_write)
-  const cacheReadPrice = parseApiPrice(model.pricing?.input_cache_read)
-
-  const supportsImages = inputModalities.includes("image")
-  const supportsTools = supportedParameters.includes("tools")
-  const supportsReasoning = supportedParameters.includes("reasoning")
-  const supportsTemperature = supportedParameters.includes("temperature")
-
-  const maxOutputTokens =
-    model.top_provider?.max_completion_tokens || model.max_completion_tokens || Math.ceil(model.context_length * 0.2)
-
-  return {
-    id: model.id,
-    name: model.name,
-    family: model.id === "kilo/auto" ? "kilo/auto" : extractFamily(model.id),
-    release_date: new Date().toISOString().split("T")[0],
-    attachment: supportsImages,
-    reasoning: supportsReasoning,
-    temperature: supportsTemperature,
-    tool_call: supportsTools,
-    ...(inputPrice !== undefined &&
-      outputPrice !== undefined && {
-        cost: {
-          input: inputPrice,
-          output: outputPrice,
-          ...(cacheReadPrice !== undefined && { cache_read: cacheReadPrice }),
-          ...(cacheWritePrice !== undefined && { cache_write: cacheWritePrice }),
-        },
-      }),
-    limit: {
-      context: model.context_length,
-      output: maxOutputTokens,
-    },
-    ...((inputModalities.length > 0 || outputModalities.length > 0) && {
-      modalities: {
-        input: mapModalities(inputModalities),
-        output: mapModalities(outputModalities),
-      },
-    }),
-    options: {
-      ...(model.description && { description: model.description }),
-    },
+export async function fetchKiloModels(
+  options?: FetchKiloModelsOptions,
+): Promise<Record<string, Model.Info>> {
+  const catalog = await fetchKiloModelCatalog(options)
+  const models: Record<string, Model.Info> = {}
+  for (const model of catalog) {
+    models[model.id] = model
   }
+  return models
 }
 
 function extractFamily(modelId: string): string | undefined {
   const parts = modelId.split("/")
   if (parts.length < 2) return undefined
 
-  const modelName = parts[1]
+  const modelName = parts[1].toLowerCase()
 
   if (modelName.includes("claude")) return "claude"
   if (modelName.includes("gpt")) return "gpt"
   if (modelName.includes("gemini")) return "gemini"
   if (modelName.includes("llama")) return "llama"
   if (modelName.includes("mistral")) return "mistral"
+  if (modelName.includes("deepseek")) return "deepseek"
+  if (modelName.includes("qwen")) return "qwen"
+  if (modelName.includes("glm")) return "glm"
+  if (modelName.includes("minimax")) return "minimax"
+  if (modelName.includes("kimi")) return "kimi"
+  if (modelName.includes("grok")) return "grok"
+  if (modelName.includes("nemotron")) return "nemotron"
 
   return undefined
 }
@@ -163,11 +227,16 @@ function mapModalities(modalities: string[]): Array<"text" | "audio" | "image" |
   const result: Array<"text" | "audio" | "image" | "video" | "pdf"> = []
 
   for (const modality of modalities) {
-    if (modality === "text") result.push("text")
-    if (modality === "image") result.push("image")
-    if (modality === "audio") result.push("audio")
-    if (modality === "video") result.push("video")
-    if (modality === "pdf") result.push("pdf")
+    if (
+      (modality === "text" ||
+        modality === "image" ||
+        modality === "audio" ||
+        modality === "video" ||
+        modality === "pdf") &&
+      !result.includes(modality)
+    ) {
+      result.push(modality)
+    }
   }
 
   if (!result.includes("text")) {
