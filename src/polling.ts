@@ -1,10 +1,34 @@
 import type { PollOptions, PollResult } from "./types.js"
 
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(signal.reason ?? new Error("Polling aborted"))
+  }
+
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal?.reason ?? new Error("Polling aborted"))
+    }
+
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort)
+      resolve()
+    }, ms)
+
+    signal?.addEventListener("abort", onAbort, { once: true })
+  })
+}
+
 export async function poll<T>(options: PollOptions<T>): Promise<T> {
-  const { interval, maxAttempts, pollFn } = options
+  const { interval, maxAttempts, pollFn, signal } = options
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const result = await pollFn()
+    if (signal?.aborted) {
+      throw signal.reason ?? new Error("Polling aborted")
+    }
+
+    const result: PollResult<T> = await pollFn()
 
     if (!result.continue) {
       if (result.error) {
@@ -13,7 +37,9 @@ export async function poll<T>(options: PollOptions<T>): Promise<T> {
       return result.data as T
     }
 
-    await new Promise((resolve) => setTimeout(resolve, interval))
+    if (attempt + 1 < maxAttempts) {
+      await sleep(interval, signal)
+    }
   }
 
   throw new Error("Polling timed out")

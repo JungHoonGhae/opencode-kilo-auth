@@ -97,9 +97,12 @@ jobs:
           git tag "v$CURRENT_VERSION"
           git push origin "v$CURRENT_VERSION"
 
-      - name: Build
+      - name: Build and test
         if: steps.determine.outputs.changed == 'true' && steps.determine.outputs.tag_exists == 'false'
-        run: npm run build
+        run: |
+          npm run typecheck
+          npm test
+          npm run build
 
       - name: Verify build artifacts
         if: steps.determine.outputs.changed == 'true' && steps.determine.outputs.tag_exists == 'false'
@@ -145,11 +148,11 @@ jobs:
             echo ""
             echo "### Upgrade"
             echo ""
-            echo "Update your \`opencode.json\`:"
+            echo "Update your \`opencode.jsonc\` (OpenCode 2):"
             echo ""
             printf '%s\n' '```json'
             printf '%s\n' '{'
-            printf '%s\n' "  \"plugin\": [\"opencode-kilo-auth@${CURRENT_VERSION}\"]"
+            printf '%s\n' "  \"plugins\": [\"opencode-kilo-auth@${CURRENT_VERSION}\"]"
             printf '%s\n' '}'
             printf '%s\n' '```'
             echo ""

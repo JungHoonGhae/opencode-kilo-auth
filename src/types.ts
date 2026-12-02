@@ -1,5 +1,3 @@
-import type { LanguageModelV2, OpenRouterProvider } from "@openrouter/ai-sdk-provider"
-
 export interface DeviceAuthInitiateResponse {
   code: string
   verificationUrl: string
@@ -32,6 +30,7 @@ export interface PollOptions<T> {
   interval: number
   maxAttempts: number
   pollFn: () => Promise<PollResult<T>>
+  signal?: AbortSignal
 }
 
 export interface PollResult<T> {
@@ -59,20 +58,16 @@ export interface KiloMetadata {
   mode?: string
 }
 
-export interface CustomLoaderResult {
-  autoload: boolean
-  getModel?: (sdk: OpenRouterProvider, modelID: string, options?: Record<string, any>) => Promise<LanguageModelV2>
-  options?: Record<string, any>
+export interface FetchKiloModelsOptions {
+  kiloToken?: string
+  kiloOrganizationId?: string
+  baseURL?: string
+  fetch?: typeof fetch
+  timeoutMs?: number
 }
 
-export interface ProviderInfo {
-  id: string
-  name: string
-  source: "env" | "config" | "custom" | "api"
-  env: string[]
-  key?: string
-  options: Record<string, any>
-  models: Record<string, any>
+export interface KiloPluginOptions {
+  baseURL?: string
+  organizationId?: string
+  refreshIntervalMs?: number
 }
-
-export type { LanguageModelV2 }
