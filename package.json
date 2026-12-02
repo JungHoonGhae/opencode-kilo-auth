@@ -49,7 +49,7 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "test": "node --import tsx --test test/*.test.ts",
     "fetch-models": "tsx scripts/fetch-models.ts",
     "prepublishOnly": "npm run build"
   },
