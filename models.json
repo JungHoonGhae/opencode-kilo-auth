@@ -1,8 +1,8 @@
 {
-  "lastUpdated": "2026-12-15T10:51:06.982Z",
-  "totalModels": 450,
+  "lastUpdated": "2026-12-15T18:48:58.257Z",
+  "totalModels": 452,
   "freeModelsCount": 9,
-  "premiumModelsCount": 441,
+  "premiumModelsCount": 443,
   "freeModels": [
     "meta/muse-ember-1.1:free",
     "recursive/flint-v1.1:free",
@@ -119,7 +119,6 @@
     "~openai/gpt-luna-latest",
     "sakana/fugu-ultra-v2",
     "sakana/fugu-max",
-    "inclusionai/ling-3.0-flash-vl",
     "deepseek/deepseek-v4.1-flash",
     "openai/gpt-6-astra",
     "openai/gpt-6-astra-pro",
@@ -370,6 +369,8 @@
     "openrouter/fusion",
     "openrouter/pareto-code",
     "openrouter/free",
+    "quiverai/arrow-2.5",
+    "quiverai/arrow-2.5-telos",
     "openai/gpt-6.3-astra-fast",
     "meta/muse-ember-1.1",
     "recursive/flint-v1.1",
@@ -396,6 +397,7 @@
     "openai/gpt-6-luna-fast",
     "openai/gpt-6-sol-fast",
     "stepfun/step-5-preview",
+    "inclusionai/ling-3.0-flash-vl",
     "inclusionai/ling-3.0-flash-sante",
     "openai/gpt-6-astra-fast",
     "z-ai/glm-5.3-fast",
@@ -550,13 +552,13 @@
       "temperature": true,
       "tool_call": true,
       "cost": {
-        "input": 1.8e-8,
-        "output": 3e-7,
-        "cache_read": 4.5e-9
+        "input": 1.5e-7,
+        "output": 6e-7,
+        "cache_read": 3e-9
       },
       "limit": {
         "context": 1048576,
-        "output": 943718
+        "output": 393216
       },
       "modalities": {
         "input": [
@@ -2175,9 +2177,9 @@
       "temperature": true,
       "tool_call": true,
       "cost": {
-        "input": 9e-8,
-        "output": 4.5e-7,
-        "cache_read": 7.5e-9
+        "input": 1.5e-7,
+        "output": 6e-7,
+        "cache_read": 1.5e-8
       },
       "limit": {
         "context": 1048576,
@@ -2462,7 +2464,7 @@
         "input": 0.000004,
         "output": 0.00002,
         "cache_read": 2e-7,
-        "cache_write": 1.875e-7
+        "cache_write": 3.75e-7
       },
       "limit": {
         "context": 1048576,
@@ -3301,13 +3303,13 @@
       "temperature": true,
       "tool_call": true,
       "cost": {
-        "input": 3e-7,
-        "output": 0.0000012,
-        "cache_read": 7e-9
+        "input": 1.5e-7,
+        "output": 6e-7,
+        "cache_read": 3e-9
       },
       "limit": {
         "context": 1048576,
-        "output": 943718
+        "output": 393216
       },
       "modalities": {
         "input": [
@@ -3318,7 +3320,7 @@
           "text"
         ]
       },
-      "description": "This model always redirects to the latest model in the DeepSeek Flash family.\n\nThis alias currently points to DeepSeek: DeepSeek V4.1 Flash 1017 (`deepseek/deepseek-v4.1-flash-1017`). It will switch to DeepSeek: DeepSeek V4.1 Flash 1214 (`deepseek/deepseek-v4.1-flash-1214`) in approximately 2 hours."
+      "description": "This model always redirects to the latest model in the DeepSeek Flash family.\n\nThis alias currently points to DeepSeek: DeepSeek V4.1 Flash 1214 (`deepseek/deepseek-v4.1-flash-1214`)."
     },
     "~deepseek/deepseek-flash-latest:tee": {
       "id": "~deepseek/deepseek-flash-latest:tee",
@@ -3578,35 +3580,6 @@
         ]
       },
       "description": "Fugu Max is the cost-performance model in Sakana AI's Fugu family. Rather than a single monolithic model, Fugu is a learned multi-agent orchestration system: a language model trained to route..."
-    },
-    "inclusionai/ling-3.0-flash-vl": {
-      "id": "inclusionai/ling-3.0-flash-vl",
-      "name": "inclusionAI: Ling 3.0 Flash VL",
-      "release_date": "2026-12-15",
-      "attachment": true,
-      "reasoning": true,
-      "temperature": true,
-      "tool_call": true,
-      "cost": {
-        "input": 6e-8,
-        "output": 1.8e-7,
-        "cache_read": 1.2e-8
-      },
-      "limit": {
-        "context": 131072,
-        "output": 32768
-      },
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "video"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "description": "Ling 3.0 Flash VL builds on Ling 3.0 Flash (124B total / 5.5B active MoE from InclusionAI), further strengthening its language capabilities while adding native visual perception and advanced visual..."
     },
     "deepseek/deepseek-v4.1-flash": {
       "id": "deepseek/deepseek-v4.1-flash",
@@ -3890,7 +3863,7 @@
       },
       "limit": {
         "context": 1048576,
-        "output": 943718
+        "output": 131072
       },
       "modalities": {
         "input": [
@@ -3978,7 +3951,7 @@
       },
       "limit": {
         "context": 1048576,
-        "output": 943718
+        "output": 131072
       },
       "modalities": {
         "input": [
@@ -6223,9 +6196,9 @@
       "temperature": true,
       "tool_call": true,
       "cost": {
-        "input": 8.88188e-7,
-        "output": 0.0000015075,
-        "cache_read": 2e-7
+        "input": 7.6571e-7,
+        "output": 0.0000015863,
+        "cache_read": 2.1e-7
       },
       "limit": {
         "context": 1048576,
@@ -6929,9 +6902,9 @@
       "temperature": true,
       "tool_call": true,
       "cost": {
-        "input": 4.1e-8,
-        "output": 6e-8,
-        "cache_read": 3.7e-8
+        "input": 4e-8,
+        "output": 5.9e-8,
+        "cache_read": 3.6e-8
       },
       "limit": {
         "context": 262144,
@@ -7702,9 +7675,9 @@
       "temperature": true,
       "tool_call": true,
       "cost": {
-        "input": 6e-7,
-        "output": 0.0000022,
-        "cache_read": 1.1e-7
+        "input": 4e-7,
+        "output": 0.00000175,
+        "cache_read": 8e-8
       },
       "limit": {
         "context": 202752,
@@ -10783,6 +10756,64 @@
       },
       "description": "The simplest way to get free inference. openrouter/free is a router that selects free models at random from the models available on OpenRouter. The router smartly filters for models that..."
     },
+    "quiverai/arrow-2.5": {
+      "id": "quiverai/arrow-2.5",
+      "name": "Arrow 2.5",
+      "release_date": "2026-12-15",
+      "attachment": true,
+      "reasoning": true,
+      "temperature": true,
+      "tool_call": true,
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "limit": {
+        "context": 131072,
+        "output": 65536
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "description": "Preview SVG generation model from QuiverAI that generates, edits, vectorizes and animates SVGs, including icon generation and editing, from text, image or SVG input."
+    },
+    "quiverai/arrow-2.5-telos": {
+      "id": "quiverai/arrow-2.5-telos",
+      "name": "Arrow 2.5 Telos",
+      "release_date": "2026-12-15",
+      "attachment": true,
+      "reasoning": true,
+      "temperature": true,
+      "tool_call": true,
+      "cost": {
+        "input": 0.000006,
+        "output": 0.00003,
+        "cache_read": 6e-7,
+        "cache_write": 0.0000075
+      },
+      "limit": {
+        "context": 131072,
+        "output": 125000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "description": "Higher-refinement variant of QuiverAI's preview Arrow 2.5 SVG generation model, generating, editing, vectorizing and animating SVGs, including icon generation and editing, from text, image or SVG input."
+    },
     "openai/gpt-6.3-astra-fast": {
       "id": "openai/gpt-6.3-astra-fast",
       "name": "OpenAI: GPT-6.3 Astra (Fast) ($$$$)",
@@ -11517,6 +11548,35 @@
         ]
       },
       "description": "Step 5 Preview is StepFun’s flagship AI model for agentic coding, professional knowledge work, and financial analysis. Built on a sparse Mixture-of-Experts architecture with 600B total parameters and 27B active per token, it combines a 1M-token context window with vision input. From building interactive applications and debugging code to conducting research and producing analytical reports, it supports complex workflows that require sustained reasoning, tool use, and iterative refinement."
+    },
+    "inclusionai/ling-3.0-flash-vl": {
+      "id": "inclusionai/ling-3.0-flash-vl",
+      "name": "inclusionAI: Ling 3.0 Flash VL",
+      "release_date": "2026-12-15",
+      "attachment": true,
+      "reasoning": true,
+      "temperature": true,
+      "tool_call": true,
+      "cost": {
+        "input": 7.5e-8,
+        "output": 2.2e-7,
+        "cache_read": 1.5e-8
+      },
+      "limit": {
+        "context": 256000,
+        "output": 32000
+      },
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "description": "Ling 3.0 Flash VL builds on Ling 3.0 Flash with stronger language capabilities, native visual perception, and visual agent capabilities. It supports text, image, and video inputs with text output, reasoning, and function calling."
     },
     "inclusionai/ling-3.0-flash-sante": {
       "id": "inclusionai/ling-3.0-flash-sante",
